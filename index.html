@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph of f(x) = sin(x)</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        #controls { margin-bottom: 20px; }
+        #label { font-weight: bold; }
+    canvas { border: 1px solid #333; background: #fff; display: block; pointer-events: none; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Graph of f(x) = sin(x)</h1>
+    <div id="controls">
+        <label for="x0">x₀: </label>
+        <input type="range" id="x0" min="-10" max="10" step="0.1" value="0">
+        <span id="label">(0, 0)</span>
+    </div>
+    <canvas id="graph" width="600" height="400"></canvas>
+    <div style="height: 40px;"></div>
+    <h2>Graph of f(x) = cos(x)</h2>
+    <canvas id="derivative" width="600" height="200"></canvas>
+    <script>
+        const canvas = document.getElementById('graph');
+        const ctx = canvas.getContext('2d');
+        const derivativeCanvas = document.getElementById('derivative');
+        const dctx = derivativeCanvas.getContext('2d');
+        const x0Slider = document.getElementById('x0');
+        const label = document.getElementById('label');
+
+        // Graph settings
+        const width = canvas.width;
+        const height = canvas.height;
+        const dWidth = derivativeCanvas.width;
+        const dHeight = derivativeCanvas.height;
+        const xMin = -10, xMax = 10;
+    const yMin = -1.5, yMax = 1.5;
+    const dyMin = -1.5, dyMax = 1.5;
+
+        function toCanvasX(x) {
+            return ((x - xMin) / (xMax - xMin)) * width;
+        }
+        function toCanvasY(y) {
+            return height - ((y - yMin) / (yMax - yMin)) * height;
+        }
+        function toDerivativeCanvasX(x) {
+            return ((x - xMin) / (xMax - xMin)) * dWidth;
+        }
+        function toDerivativeCanvasY(y) {
+            return dHeight - ((y - dyMin) / (dyMax - dyMin)) * dHeight;
+        }
+
+        function drawGraph(x0) {
+            ctx.clearRect(0, 0, width, height);
+            // Draw axes
+            ctx.strokeStyle = '#888';
+            ctx.lineWidth = 1;
+            // x-axis
+            ctx.beginPath();
+            ctx.moveTo(0, toCanvasY(0));
+            ctx.lineTo(width, toCanvasY(0));
+            ctx.stroke();
+            // y-axis
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(0), 0);
+            ctx.lineTo(toCanvasX(0), height);
+            ctx.stroke();
+
+            // Draw f(x) = sin(x)
+            ctx.strokeStyle = '#0074D9';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let px = 0; px <= width; px++) {
+                let x = xMin + (px / width) * (xMax - xMin);
+                let y = Math.sin(x);
+                let py = toCanvasY(y);
+                if (px === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // Draw point at (x0, f(x0))
+            const y0 = Math.sin(x0);
+            const px0 = toCanvasX(x0);
+            const py0 = toCanvasY(y0);
+            ctx.fillStyle = '#FF4136';
+            ctx.beginPath();
+            ctx.arc(px0, py0, 7, 0, 2 * Math.PI);
+            ctx.fill();
+            // Draw label
+            ctx.font = '16px Arial';
+            ctx.fillStyle = '#111';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`(${x0.toFixed(2)}, ${y0.toFixed(2)})`, px0 + 10, py0 - 10);
+
+            // Draw tangent line at (x0, f(x0))
+            // f'(x) = cos(x)
+            const slope = Math.cos(x0);
+            // Choose a length for the tangent line in x direction
+            const tangentLength = 2;
+            // Calculate two points on the tangent line centered at x0
+            const x1 = x0 - tangentLength / 2;
+            const y1 = y0 + slope * (x1 - x0);
+            const x2 = x0 + tangentLength / 2;
+            const y2 = y0 + slope * (x2 - x0);
+            ctx.strokeStyle = '#2ECC40';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+            ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+            ctx.stroke();
+            // Optionally, label the tangent line
+            ctx.font = '14px Arial';
+            ctx.fillStyle = '#2ECC40';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('Tangent', (toCanvasX(x1) + toCanvasX(x2)) / 2, (toCanvasY(y1) + toCanvasY(y2)) / 2 - 10);
+
+            // Display the slope of the tangent line near the point
+            ctx.font = '16px Arial';
+            ctx.fillStyle = '#FF851B';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`Slope: ${slope.toFixed(2)}`, px0 + 10, py0 + 15);
+
+            // Draw cos(x) plot below
+            drawDerivative(x0);
+        }
+
+        function drawDerivative(x0) {
+            dctx.clearRect(0, 0, dWidth, dHeight);
+            // Draw axes
+            dctx.strokeStyle = '#888';
+            dctx.lineWidth = 1;
+            // x-axis
+            dctx.beginPath();
+            dctx.moveTo(0, toDerivativeCanvasY(0));
+            dctx.lineTo(dWidth, toDerivativeCanvasY(0));
+            dctx.stroke();
+            // y-axis
+            dctx.beginPath();
+            dctx.moveTo(toDerivativeCanvasX(0), 0);
+            dctx.lineTo(toDerivativeCanvasX(0), dHeight);
+            dctx.stroke();
+
+            // Draw f(x) = cos(x)
+            dctx.strokeStyle = '#FFDC00';
+            dctx.lineWidth = 2;
+            dctx.beginPath();
+            for (let px = 0; px <= dWidth; px++) {
+                let x = xMin + (px / dWidth) * (xMax - xMin);
+                let y = Math.cos(x);
+                let py = toDerivativeCanvasY(y);
+                if (px === 0) dctx.moveTo(px, py);
+                else dctx.lineTo(px, py);
+            }
+            dctx.stroke();
+
+            // Draw point at (x0, f(x0))
+            const dy0 = Math.cos(x0);
+            const dpx0 = toDerivativeCanvasX(x0);
+            const dpy0 = toDerivativeCanvasY(dy0);
+            dctx.fillStyle = '#FF4136';
+            dctx.beginPath();
+            dctx.arc(dpx0, dpy0, 7, 0, 2 * Math.PI);
+            dctx.fill();
+            // Draw label
+            dctx.font = '16px Arial';
+            dctx.fillStyle = '#111';
+            dctx.textAlign = 'left';
+            dctx.textBaseline = 'top';
+            dctx.fillText(`(${x0.toFixed(2)}, ${dy0.toFixed(2)})`, dpx0 + 10, dpy0 - 10);
+        }
+
+        function update() {
+            const x0 = parseFloat(x0Slider.value);
+            label.textContent = `(${x0.toFixed(2)}, ${(x0*x0).toFixed(2)})`;
+            drawGraph(x0);
+        }
+
+        x0Slider.addEventListener('input', update);
+        update();
+    </script>
+</body>
+</html>
